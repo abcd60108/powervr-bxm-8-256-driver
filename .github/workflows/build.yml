@@ -1,0 +1,62 @@
+name: Build driver packages
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Android NDK r27c
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r27c
+          add-to-path: false
+
+      - name: Build shim and package both zips
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: sh scripts/build_local.sh
+
+      - name: Verify packages
+        run: |
+          python3 -m json.tool emulator/meta.json
+          for f in scripts/*.sh tools/*.sh magisk/*.sh magisk/META-INF/com/google/android/update-binary; do
+            sh -n "$f" && echo "sh -n ok: $f"
+          done
+          unzip -l dist/PowerVR-BXM-8-256-Emulator-Driver-v1.zip
+          unzip -l dist/PowerVR-BXM-8-256-Magisk-Driver-v1.zip
+          sha256sum dist/*.zip | tee dist/SHA256SUMS.txt
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: powervr-bxm-8-256-driver-v1
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+
+      - name: Attach to Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          body: |
+            PowerVR BXM-8-256 driver packages v1 for Redmi Note 14 5G (beryl/citrine, MT6855).
+
+            - Emulator zip: open-source Vulkan shim/wrapper over the phone's own vendor driver. Not a new GPU driver; no Vulkan/performance upgrade.
+            - Magisk zip: safe installer/backup/restore with NO proprietary payload; it refuses to install replacement libs that are absent. Build an installable one from your own extracted blobs (see README / docs/BLOBS.md). Do not publish zips containing proprietary blobs.
+            - Not tested on a real device by CI. Use at your own risk.
