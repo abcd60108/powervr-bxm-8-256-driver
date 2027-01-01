@@ -1,0 +1,6 @@
+id=powervr_bxm_8_256_driver
+name=PowerVR BXM-8-256 Driver Package (Redmi Note 14 5G)
+version=v1
+versionCode=1
+author=powervr-bxm-8-256-driver contributors
+description=Safe installer/backup/restore for MT6855 PowerVR BXM-8-256. Replacement libs are NOT included (proprietary); build with your own extracted blobs via tools/build_magisk_from_blobs.sh. Without payload it backs up and refuses to install. No performance/Vulkan upgrade claimed.
