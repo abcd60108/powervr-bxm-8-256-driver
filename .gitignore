@@ -1,0 +1,7 @@
+dist/
+build/
+*.so
+*.zip
+blobs/
+payload/
+.DS_Store
